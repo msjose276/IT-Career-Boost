@@ -1,6 +1,9 @@
 const STORAGE_KEY = "it-career-boost-state-v1";
 const SESSION_KEY = "it-career-boost-session";
+const TOKEN_KEY = "it-career-boost-api-token";
 const THEME_KEY = "it-career-boost-theme";
+const API_BASE_KEY = "it-career-boost-api-base";
+const API_BASE = localStorage.getItem(API_BASE_KEY) || "http://127.0.0.1:8080/api";
 
 const imageFor = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=80`;
 
@@ -225,15 +228,66 @@ function readState() {
 }
 
 function writeState(nextState) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+  const normalized = {
+    articles: nextState.articles || [],
+    categories: nextState.categories || [],
+    tags: nextState.tags || [],
+    searches: nextState.searches || nextState.recentSearches || [],
+    deletedArticles: nextState.deletedArticles || []
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
 }
 
 let state = readState();
 const app = document.querySelector("#app");
 const toast = document.querySelector("#toast");
+let apiAvailable = false;
+
+async function apiRequest(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.auth) {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: options.method || "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || `API request failed with ${response.status}`);
+  }
+
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+async function loadPublicState() {
+  try {
+    const nextState = await apiRequest("/state");
+    apiAvailable = true;
+    state = { ...nextState, searches: [], deletedArticles: [] };
+    writeState(state);
+  } catch (error) {
+    apiAvailable = false;
+    state = readState();
+    showToast("Using local content because the API is unavailable.");
+  }
+}
+
+async function loadAdminState() {
+  const nextState = await apiRequest("/admin/state", { auth: true });
+  apiAvailable = true;
+  state = { ...nextState, searches: state.searches || [], deletedArticles: [] };
+  writeState(state);
+}
 
 function isAdmin() {
-  return sessionStorage.getItem(SESSION_KEY) === "true";
+  return sessionStorage.getItem(SESSION_KEY) === "true" && Boolean(sessionStorage.getItem(TOKEN_KEY));
 }
 
 function showToast(message) {
@@ -524,10 +578,12 @@ function renderArticleList(searchMode = false) {
       if (value) next.set(key, value);
     });
     if (data.get("q")) {
+      state.searches = state.searches || [];
       state.searches.unshift({ q: data.get("q"), at: new Date().toISOString() });
       state.searches = state.searches.slice(0, 30);
       writeState(state);
     }
+    apiRequest(`/articles?${next.toString()}`).catch(() => {});
     location.hash = `#/${searchMode ? "search" : "articles"}${next.toString() ? `?${next}` : ""}`;
   });
 }
@@ -539,11 +595,19 @@ function pageLink(page) {
   return `${base}?${params.toString()}`;
 }
 
-function renderArticle(slug) {
-  const article = state.articles.find((item) => item.slug === slug && item.status === "published");
+async function renderArticle(slug) {
+  let article = state.articles.find((item) => item.slug === slug && item.status === "published");
   if (!article) return renderNotFound();
-  article.views += 1;
-  writeState(state);
+
+  try {
+    article = await apiRequest(`/articles/${encodeURIComponent(slug)}`);
+    state.articles = state.articles.map((item) => (item.id === article.id ? article : item));
+    writeState(state);
+  } catch (error) {
+    article.views += 1;
+    writeState(state);
+  }
+
   updateSeo(`${article.seoTitle || article.title} | IT Career Boost`, article.seoDescription || article.summary);
   const related = getPublishedArticles().filter((item) => item.category === article.category && item.id !== article.id).slice(0, 3);
 
@@ -624,22 +688,38 @@ function renderLogin() {
     </section>
   `;
 
-  document.querySelector("[data-login-form]").addEventListener("submit", (event) => {
+  document.querySelector("[data-login-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    if (data.get("email") === "admin@itcareerboost.local" && data.get("password") === "careerboost") {
+    try {
+      const session = await apiRequest("/auth/login", {
+        method: "POST",
+        body: { email: data.get("email"), password: data.get("password") }
+      });
+      sessionStorage.setItem(TOKEN_KEY, session.token);
       sessionStorage.setItem(SESSION_KEY, "true");
+      await loadAdminState();
       showToast("Welcome back.");
       location.hash = "#/admin/dashboard";
-    } else {
-      showToast("Invalid admin credentials.");
+    } catch (error) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      showToast(error.message || "Invalid admin credentials.");
     }
   });
   document.querySelector("[data-forgot]").addEventListener("click", () => showToast("Password reset flow is ready to connect to email service."));
 }
 
-function renderDashboard() {
+async function renderDashboard() {
   if (!requireAdmin()) return;
+  try {
+    await loadAdminState();
+  } catch (error) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    showToast("Please log in again.");
+    return renderLogin();
+  }
   updateSeo("Admin Dashboard | IT Career Boost", "Admin analytics dashboard.");
   const totalViews = state.articles.reduce((sum, article) => sum + article.views, 0);
   const published = state.articles.filter((article) => article.status === "published");
@@ -657,7 +737,7 @@ function renderDashboard() {
         <div class="card stat"><span class="muted">Total Articles</span><strong>${state.articles.length}</strong></div>
         <div class="card stat"><span class="muted">Published</span><strong>${published.length}</strong></div>
         <div class="card stat"><span class="muted">Total Views</span><strong>${totalViews.toLocaleString()}</strong></div>
-        <div class="card stat"><span class="muted">Searches</span><strong>${state.searches.length}</strong></div>
+        <div class="card stat"><span class="muted">Searches</span><strong>${(state.searches || []).length}</strong></div>
       </div>
       <div class="grid cols-2" style="margin-top: 24px;">
         <div class="card card-body">
@@ -680,7 +760,7 @@ function renderDashboard() {
         </div>
         <div class="card card-body">
           <h3>Search trends</h3>
-          ${state.searches.length ? state.searches.slice(0, 8).map((search) => `<p><strong>${escapeHtml(search.q)}</strong><br><span class="muted">${new Date(search.at).toLocaleString()}</span></p>`).join("") : `<p class="muted">Search terms will appear here as readers use the site.</p>`}
+          ${(state.searches || []).length ? state.searches.slice(0, 8).map((search) => `<p><strong>${escapeHtml(search.q)}</strong><br><span class="muted">${new Date(search.at).toLocaleString()}</span></p>`).join("") : `<p class="muted">Search terms will appear here as readers use the site.</p>`}
         </div>
       </div>
     </section>
@@ -732,14 +812,21 @@ function bindAdminActions() {
   document.querySelectorAll("[data-logout]").forEach((button) => {
     button.addEventListener("click", () => {
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
       showToast("Logged out.");
       location.hash = "#/admin";
     });
   });
 }
 
-function renderAdminArticles() {
+async function renderAdminArticles() {
   if (!requireAdmin()) return;
+  try {
+    await loadAdminState();
+  } catch (error) {
+    showToast("Please log in again.");
+    return renderLogin();
+  }
   updateSeo("Manage Articles | IT Career Boost", "Manage CMS articles.");
   app.innerHTML = `
     <section class="section">
@@ -752,8 +839,14 @@ function renderAdminArticles() {
   bindAdminActions();
 }
 
-function renderEditor(id) {
+async function renderEditor(id) {
   if (!requireAdmin()) return;
+  try {
+    await loadAdminState();
+  } catch (error) {
+    showToast("Please log in again.");
+    return renderLogin();
+  }
   const article = id ? state.articles.find((item) => item.id === id) : null;
   updateSeo(`${article ? "Edit" : "Create"} Article | IT Career Boost`, "Article editor.");
   const draft = article || {
@@ -808,7 +901,7 @@ function renderEditor(id) {
   titleInput.addEventListener("input", () => {
     if (!article || !slugInput.value.trim()) slugInput.value = slugify(titleInput.value);
   });
-  document.querySelector("[data-editor-form]").addEventListener("submit", (event) => {
+  document.querySelector("[data-editor-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const saved = {
@@ -822,43 +915,53 @@ function renderEditor(id) {
       image: data.get("image").trim(),
       author: data.get("author").trim(),
       status: data.get("status"),
-      publishedAt: data.get("publishedAt"),
-      scheduledAt: data.get("status") === "scheduled" ? data.get("publishedAt") : "",
+      publishedAt: data.get("publishedAt") || null,
+      scheduledAt: data.get("status") === "scheduled" ? data.get("publishedAt") || null : null,
       seoTitle: data.get("seoTitle").trim(),
       seoDescription: data.get("seoDescription").trim(),
       featured: data.get("featured") === "on",
       editorPick: data.get("editorPick") === "on"
     };
-    saved.tags.forEach((tagName) => {
-      if (!state.tags.some((tag) => tag.name.toLowerCase() === tagName.toLowerCase())) {
-        state.tags.push({ id: slugify(tagName), name: tagName });
+    try {
+      const savedArticle = await apiRequest(article ? `/admin/articles/${article.id}` : "/admin/articles", {
+        method: article ? "PUT" : "POST",
+        auth: true,
+        body: saved
+      });
+      if (article) {
+        state.articles = state.articles.map((item) => (item.id === article.id ? savedArticle : item));
+      } else {
+        state.articles.unshift(savedArticle);
       }
-    });
-    if (article) {
-      state.articles = state.articles.map((item) => (item.id === article.id ? saved : item));
-    } else {
-      state.articles.unshift(saved);
+      await loadAdminState();
+      showToast("Article saved.");
+      location.hash = "#/admin/articles";
+    } catch (error) {
+      showToast(error.message || "Article could not be saved.");
     }
-    writeState(state);
-    showToast("Article saved.");
-    location.hash = "#/admin/articles";
   });
 
-  document.querySelector("[data-delete]")?.addEventListener("click", (event) => {
+  document.querySelector("[data-delete]")?.addEventListener("click", async (event) => {
     const targetId = event.currentTarget.dataset.delete;
-    const deleted = state.articles.find((item) => item.id === targetId);
-    if (deleted) {
-      state.deletedArticles.push({ ...deleted, deletedAt: new Date().toISOString() });
-      state.articles = state.articles.filter((item) => item.id !== targetId);
-      writeState(state);
+    try {
+      await apiRequest(`/admin/articles/${targetId}`, { method: "DELETE", auth: true });
+      await loadAdminState();
       showToast("Article soft deleted.");
       location.hash = "#/admin/articles";
+    } catch (error) {
+      showToast(error.message || "Article could not be deleted.");
     }
   });
 }
 
-function renderTaxonomy() {
+async function renderTaxonomy() {
   if (!requireAdmin()) return;
+  try {
+    await loadAdminState();
+  } catch (error) {
+    showToast("Please log in again.");
+    return renderLogin();
+  }
   updateSeo("Categories and Tags | IT Career Boost", "Manage content taxonomy.");
   app.innerHTML = `
     <section class="section">
@@ -885,21 +988,37 @@ function renderTaxonomy() {
     </section>
   `;
   bindAdminActions();
-  document.querySelector("[data-category-form]").addEventListener("submit", (event) => {
+  document.querySelector("[data-category-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    state.categories.push({ id: slugify(data.get("name")), name: data.get("name").trim(), description: data.get("description").trim() });
-    writeState(state);
-    showToast("Category created.");
-    renderTaxonomy();
+    try {
+      await apiRequest("/admin/categories", {
+        method: "POST",
+        auth: true,
+        body: { id: slugify(data.get("name")), name: data.get("name").trim(), description: data.get("description").trim() }
+      });
+      await loadAdminState();
+      showToast("Category created.");
+      renderTaxonomy();
+    } catch (error) {
+      showToast(error.message || "Category could not be created.");
+    }
   });
-  document.querySelector("[data-tag-form]").addEventListener("submit", (event) => {
+  document.querySelector("[data-tag-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const name = new FormData(event.currentTarget).get("name").trim();
-    state.tags.push({ id: slugify(name), name });
-    writeState(state);
-    showToast("Tag created.");
-    renderTaxonomy();
+    try {
+      await apiRequest("/admin/tags", {
+        method: "POST",
+        auth: true,
+        body: { id: slugify(name), name }
+      });
+      await loadAdminState();
+      showToast("Tag created.");
+      renderTaxonomy();
+    } catch (error) {
+      showToast(error.message || "Tag could not be created.");
+    }
   });
 }
 
@@ -918,8 +1037,7 @@ function renderNotFound() {
   app.innerHTML = `<section class="section"><p class="eyebrow">404</p><h1>That page is not available.</h1><p class="lead">The route may have moved or the article may not be published.</p><a class="button primary" href="#/">Go home</a></section>`;
 }
 
-function route() {
-  state = readState();
+async function route() {
   setActiveNav();
   const path = (location.hash || "#/").replace(/^#\/?/, "");
   const cleanPath = path.split("?")[0];
@@ -928,17 +1046,17 @@ function route() {
   if (!parts.length) return renderHome();
   if (parts[0] === "articles") return renderArticleList(false);
   if (parts[0] === "search") return renderArticleList(true);
-  if (parts[0] === "article" && parts[1]) return renderArticle(parts[1]);
-  if (parts[0] === "admin" && !parts[1]) return isAdmin() ? renderDashboard() : renderLogin();
-  if (parts[0] === "admin" && parts[1] === "dashboard") return renderDashboard();
-  if (parts[0] === "admin" && parts[1] === "articles") return renderAdminArticles();
-  if (parts[0] === "admin" && parts[1] === "editor") return renderEditor(parts[2]);
-  if (parts[0] === "admin" && parts[1] === "taxonomy") return renderTaxonomy();
+  if (parts[0] === "article" && parts[1]) return await renderArticle(parts[1]);
+  if (parts[0] === "admin" && !parts[1]) return isAdmin() ? await renderDashboard() : renderLogin();
+  if (parts[0] === "admin" && parts[1] === "dashboard") return await renderDashboard();
+  if (parts[0] === "admin" && parts[1] === "articles") return await renderAdminArticles();
+  if (parts[0] === "admin" && parts[1] === "editor") return await renderEditor(parts[2]);
+  if (parts[0] === "admin" && parts[1] === "taxonomy") return await renderTaxonomy();
   if (["about", "privacy", "terms"].includes(parts[0])) return renderStaticPage(parts[0]);
   return renderNotFound();
 }
 
-function boot() {
+async function boot() {
   const savedTheme = localStorage.getItem(THEME_KEY) || "light";
   document.documentElement.dataset.theme = savedTheme;
   document.querySelector("[data-theme-toggle]").addEventListener("click", () => {
@@ -955,7 +1073,8 @@ function boot() {
     document.querySelector("[data-nav-links]").classList.remove("open");
     document.querySelector(".menu-toggle").setAttribute("aria-expanded", "false");
   });
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", () => route());
+  await loadPublicState();
   route();
 }
 
