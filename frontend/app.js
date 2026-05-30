@@ -3,7 +3,10 @@ const SESSION_KEY = "it-career-boost-session";
 const TOKEN_KEY = "it-career-boost-api-token";
 const THEME_KEY = "it-career-boost-theme";
 const API_BASE_KEY = "it-career-boost-api-base";
-const API_BASE = localStorage.getItem(API_BASE_KEY) || "http://127.0.0.1:8080/api";
+const PRODUCTION_API_BASE = "https://it-career-boost-backend-production.up.railway.app/api";
+const LOCAL_API_BASE = "http://127.0.0.1:8080/api";
+const DEFAULT_API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname) ? LOCAL_API_BASE : PRODUCTION_API_BASE;
+const API_BASE = localStorage.getItem(API_BASE_KEY) || DEFAULT_API_BASE;
 
 const imageFor = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=80`;
 
