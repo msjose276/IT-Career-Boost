@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="IT Career Boost helps technology professionals grow through actionable career advice, leadership guidance, interview preparation, and practical learning resources."
+    />
+    <meta name="theme-color" content="#f7f3ea" />
+    <meta property="og:title" content="IT Career Boost" />
+    <meta property="og:description" content="Actionable career growth resources for technology professionals." />
+    <meta property="og:type" content="website" />
+    <title>IT Career Boost</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app">Skip to content</a>
+    <header class="site-header">
+      <nav class="nav-shell" aria-label="Primary navigation">
+        <a class="brand" href="#/">
+          <span class="brand-mark" aria-hidden="true">IC</span>
+          <span>IT Career Boost</span>
+        </a>
+        <button class="menu-toggle icon-button" type="button" aria-label="Open menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="nav-links" data-nav-links>
+          <a href="#/articles">Articles</a>
+          <a href="#/search">Search</a>
+          <a href="#/admin">Admin</a>
+          <button class="icon-button" type="button" data-theme-toggle aria-label="Toggle color theme" title="Toggle theme">
+            <span class="sun-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main id="app" tabindex="-1"></main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

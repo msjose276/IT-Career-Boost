@@ -1,0 +1,962 @@
+const STORAGE_KEY = "it-career-boost-state-v1";
+const SESSION_KEY = "it-career-boost-session";
+const THEME_KEY = "it-career-boost-theme";
+
+const imageFor = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=80`;
+
+const seedCategories = [
+  { id: "software-engineering", name: "Software Engineering", description: "Technical growth, architecture, code quality, and influence." },
+  { id: "product-management", name: "Product Management", description: "Strategy, discovery, prioritization, and cross-functional leadership." },
+  { id: "engineering-management", name: "Engineering Management", description: "Team building, coaching, performance, hiring, and delivery health." },
+  { id: "leadership", name: "Leadership", description: "Communication, executive presence, stakeholder trust, and change leadership." },
+  { id: "cloud-computing", name: "Cloud Computing", description: "Cloud skills, platform thinking, reliability, and cost-aware architecture." },
+  { id: "devops", name: "DevOps", description: "Delivery systems, automation, incident response, and operational excellence." },
+  { id: "cybersecurity", name: "Cybersecurity", description: "Security careers, risk communication, governance, and practical controls." },
+  { id: "data-engineering", name: "Data Engineering", description: "Data platforms, reliability, quality, and analytics enablement." },
+  { id: "artificial-intelligence", name: "Artificial Intelligence", description: "AI careers, responsible adoption, and applied learning paths." },
+  { id: "career-growth", name: "Career Growth", description: "Promotion, personal brand, networking, salary, and long-term career design." },
+  { id: "interview-preparation", name: "Interview Preparation", description: "Resume, portfolio, system design, behavioral interviews, and negotiation." },
+  { id: "communication-skills", name: "Communication Skills", description: "Writing, presenting, feedback, alignment, and difficult conversations." }
+];
+
+const seedTags = [
+  "Career Tips",
+  "Promotion",
+  "Resume",
+  "Interview",
+  "Leadership",
+  "Networking",
+  "Salary Negotiation",
+  "Product Strategy",
+  "Stakeholder Management",
+  "Team Leadership",
+  "Performance Reviews",
+  "System Design",
+  "Cloud",
+  "AI"
+].map((name) => ({ id: slugify(name), name }));
+
+const seedArticles = [
+  {
+    id: crypto.randomUUID(),
+    title: "How to Get Promoted as a Software Engineer",
+    slug: "how-to-get-promoted-as-a-software-engineer",
+    summary: "A practical promotion plan for engineers who want clearer scope, stronger evidence, and better conversations with leadership.",
+    category: "software-engineering",
+    tags: ["Promotion", "Career Tips", "Leadership"],
+    author: "Maya Chen",
+    status: "published",
+    publishedAt: "2026-05-14",
+    scheduledAt: "",
+    views: 18420,
+    featured: true,
+    editorPick: true,
+    image: imageFor("photo-1552664730-d307ca884978"),
+    seoTitle: "How to Get Promoted as a Software Engineer",
+    seoDescription: "Build a promotion case with impact evidence, scope growth, and aligned manager conversations.",
+    content: `
+      <p>Promotion is rarely a reward for being busy. It is usually a decision about whether your current scope already looks like the next level.</p>
+      <h2>Start with the level rubric</h2>
+      <p>Translate the rubric into behaviors you can show. For a mid-level engineer, that may mean owning features independently. For a senior engineer, it may mean reducing ambiguity, mentoring others, and improving systems beyond your own tickets.</p>
+      <h2>Build an evidence file</h2>
+      <p>Capture measurable wins every week: latency reduced, incidents prevented, onboarding time improved, launch risk removed, or customer impact created. Keep the language plain enough that a director outside your team can understand it.</p>
+      <blockquote>Promotions become easier when your manager is not inventing your case from memory during calibration.</blockquote>
+      <h2>Ask for the gap, not the title</h2>
+      <p>In one-on-ones, ask what evidence is still missing for the next level. Then turn that answer into a small plan with visible milestones.</p>
+    `
+  },
+  {
+    id: crypto.randomUUID(),
+    title: "Technical Leadership Without a Management Title",
+    slug: "technical-leadership-without-a-management-title",
+    summary: "Influence teams through clarity, high-leverage decisions, and calm execution without becoming a people manager.",
+    category: "leadership",
+    tags: ["Leadership", "Stakeholder Management", "Career Tips"],
+    author: "Jordan Patel",
+    status: "published",
+    publishedAt: "2026-05-08",
+    scheduledAt: "",
+    views: 14300,
+    featured: true,
+    editorPick: false,
+    image: imageFor("photo-1556761175-b413da4baf72"),
+    seoTitle: "Technical Leadership Without Management",
+    seoDescription: "A guide for engineers who want influence without formal people management authority.",
+    content: `
+      <p>Technical leadership is the ability to improve decisions and outcomes beyond your own keyboard. A title can help, but it is not the source of the work.</p>
+      <h2>Create decision quality</h2>
+      <p>Write down tradeoffs, make risks visible, and help teams choose a reversible path when certainty is impossible.</p>
+      <h2>Make others faster</h2>
+      <p>Review designs early, remove confusing standards, and document hard-won context. The best technical leaders lower the coordination cost around them.</p>
+      <h2>Stay close to delivery</h2>
+      <p>Influence is strongest when people trust your judgment and your willingness to help ship. Pair strategic clarity with practical follow-through.</p>
+    `
+  },
+  {
+    id: crypto.randomUUID(),
+    title: "Transitioning from Engineer to Engineering Manager",
+    slug: "transitioning-from-engineer-to-engineering-manager",
+    summary: "What changes when your primary output becomes team performance, decision flow, and people growth.",
+    category: "engineering-management",
+    tags: ["Team Leadership", "Performance Reviews", "Leadership"],
+    author: "Alex Rivera",
+    status: "published",
+    publishedAt: "2026-04-28",
+    scheduledAt: "",
+    views: 11760,
+    featured: true,
+    editorPick: true,
+    image: imageFor("photo-1521737604893-d14cc237f11d"),
+    seoTitle: "Engineer to Engineering Manager Transition",
+    seoDescription: "Learn the mindset and operating habits needed for a successful move into engineering management.",
+    content: `
+      <p>The first management role often feels strange because your calendar gets full while your direct code output drops. That is normal.</p>
+      <h2>Redefine your output</h2>
+      <p>Your work now shows up as healthier planning, clearer priorities, stronger engineers, fewer surprises, and better cross-functional trust.</p>
+      <h2>Protect one-on-ones</h2>
+      <p>Use one-on-ones to understand energy, blockers, goals, feedback, and growth. Status belongs in tools; coaching belongs in conversation.</p>
+      <h2>Keep technical credibility current</h2>
+      <p>You do not need to be the best coder on the team, but you need enough system context to ask sharp questions and make responsible tradeoffs.</p>
+    `
+  },
+  {
+    id: crypto.randomUUID(),
+    title: "Salary Negotiation for Technology Professionals",
+    slug: "salary-negotiation-for-technology-professionals",
+    summary: "A calm, evidence-based approach to compensation conversations that protects trust and increases upside.",
+    category: "career-growth",
+    tags: ["Salary Negotiation", "Career Tips", "Networking"],
+    author: "Nina Brooks",
+    status: "published",
+    publishedAt: "2026-04-16",
+    scheduledAt: "",
+    views: 20340,
+    featured: false,
+    editorPick: true,
+    image: imageFor("photo-1554224155-6726b3ff858f"),
+    seoTitle: "Salary Negotiation for Tech Careers",
+    seoDescription: "Prepare compensation conversations with market data, impact evidence, and collaborative framing.",
+    content: `
+      <p>Negotiation is not a confrontation. It is a business conversation about scope, market value, and mutual fit.</p>
+      <h2>Gather three forms of evidence</h2>
+      <p>Use market ranges, your demonstrated impact, and competing opportunities where appropriate. One data point is interesting; three make a case.</p>
+      <h2>Ask with range and rationale</h2>
+      <p>State the range you are targeting, explain why it is aligned with the role, and leave room for the other side to solve the package creatively.</p>
+      <h2>Consider the full package</h2>
+      <p>Base salary matters, but equity, bonus, growth path, remote flexibility, learning budget, and scope can change the real value of an offer.</p>
+    `
+  },
+  {
+    id: crypto.randomUUID(),
+    title: "Product Strategy Fundamentals for New PMs",
+    slug: "product-strategy-fundamentals-for-new-pms",
+    summary: "A simple operating model for connecting customer problems, business goals, bets, and measurable outcomes.",
+    category: "product-management",
+    tags: ["Product Strategy", "Stakeholder Management", "Leadership"],
+    author: "Priya Shah",
+    status: "published",
+    publishedAt: "2026-03-29",
+    scheduledAt: "",
+    views: 9240,
+    featured: false,
+    editorPick: false,
+    image: imageFor("photo-1551836022-d5d88e9218df"),
+    seoTitle: "Product Strategy Fundamentals",
+    seoDescription: "Learn how product managers can connect customer problems, business outcomes, and focused bets.",
+    content: `
+      <p>Good strategy says what you will do, what you will not do, and why that choice has leverage now.</p>
+      <h2>Start with a sharp diagnosis</h2>
+      <p>Name the customer problem and the business constraint. Vague strategy creates endless prioritization arguments.</p>
+      <h2>Choose a small number of bets</h2>
+      <p>Each bet should have a hypothesis, a target metric, and a learning plan. Strategy without learning is just a roadmap with confidence theater.</p>
+      <h2>Repeat the narrative</h2>
+      <p>Teams need to hear the same strategic logic many times before it becomes a shared decision-making tool.</p>
+    `
+  },
+  {
+    id: crypto.randomUUID(),
+    title: "Building a Career Development Plan That Actually Moves",
+    slug: "building-a-career-development-plan-that-actually-moves",
+    summary: "Turn vague growth goals into a quarterly plan with skills, projects, feedback loops, and visible outcomes.",
+    category: "career-growth",
+    tags: ["Career Tips", "Promotion", "Resume"],
+    author: "Sam Okafor",
+    status: "draft",
+    publishedAt: "",
+    scheduledAt: "",
+    views: 0,
+    featured: false,
+    editorPick: false,
+    image: imageFor("photo-1497366811353-6870744d04b2"),
+    seoTitle: "Career Development Plan for Tech Professionals",
+    seoDescription: "Create a practical quarterly career plan that leads to visible professional growth.",
+    content: `
+      <p>A useful career plan is small enough to execute and specific enough to create feedback.</p>
+      <h2>Pick one outcome</h2>
+      <p>Choose a meaningful next step: promotion readiness, stronger interviewing, broader influence, or a role transition.</p>
+      <h2>Attach practice to real work</h2>
+      <p>Growth accelerates when the skill you are building is tied to a project people already care about.</p>
+    `
+  }
+];
+
+function slugify(value) {
+  return String(value)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function readState() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (!stored) {
+    const initial = {
+      articles: seedArticles,
+      categories: seedCategories,
+      tags: seedTags,
+      searches: [],
+      deletedArticles: []
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+    return initial;
+  }
+  return JSON.parse(stored);
+}
+
+function writeState(nextState) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+}
+
+let state = readState();
+const app = document.querySelector("#app");
+const toast = document.querySelector("#toast");
+
+function isAdmin() {
+  return sessionStorage.getItem(SESSION_KEY) === "true";
+}
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function getPublishedArticles() {
+  return state.articles.filter((article) => article.status === "published");
+}
+
+function getCategoryName(id) {
+  return state.categories.find((category) => category.id === id)?.name || "Uncategorized";
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function articleReadingTime(article) {
+  const words = article.content.replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length;
+  return `${Math.max(3, Math.ceil(words / 220))} min read`;
+}
+
+function formatDate(value) {
+  if (!value) return "Unpublished";
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(`${value}T12:00:00`));
+}
+
+function updateSeo(title = "IT Career Boost", description = "Actionable career growth resources for technology professionals.") {
+  document.title = title;
+  document.querySelector('meta[name="description"]').setAttribute("content", description);
+}
+
+function setActiveNav() {
+  const hash = location.hash || "#/";
+  document.querySelectorAll(".nav-links a").forEach((link) => {
+    const target = link.getAttribute("href");
+    const current = hash === target || (target !== "#/" && hash.startsWith(target));
+    link.toggleAttribute("aria-current", current);
+  });
+}
+
+function icon(name) {
+  const icons = {
+    arrow: "->",
+    search: "⌕",
+    plus: "+",
+    edit: "✎",
+    chart: "▥",
+    share: "↗"
+  };
+  return `<span aria-hidden="true">${icons[name] || ""}</span>`;
+}
+
+function articleCard(article) {
+  return `
+    <article class="card article-card">
+      <img class="card-media" src="${article.image}" alt="" loading="lazy">
+      <div class="card-body">
+        <div class="meta">
+          <span>${escapeHtml(getCategoryName(article.category))}</span>
+          <span>${formatDate(article.publishedAt)}</span>
+          <span>${articleReadingTime(article)}</span>
+        </div>
+        <h3>${escapeHtml(article.title)}</h3>
+        <p>${escapeHtml(article.summary)}</p>
+        <div class="pill-list">${article.tags.slice(0, 3).map((tag) => `<span class="pill">${escapeHtml(tag)}</span>`).join("")}</div>
+        <a class="button ghost" href="#/article/${article.slug}">Read article ${icon("arrow")}</a>
+      </div>
+    </article>
+  `;
+}
+
+function renderHome() {
+  updateSeo();
+  const published = getPublishedArticles();
+  const featured = published.filter((article) => article.featured).slice(0, 3);
+  const popular = [...published].sort((a, b) => b.views - a.views).slice(0, 3);
+  const benefits = [
+    "Career Growth Strategies",
+    "Leadership Development",
+    "Product Management Insights",
+    "Engineering Management Guidance",
+    "Interview Preparation",
+    "Resume and Portfolio Improvement",
+    "Networking Strategies",
+    "Salary Negotiation Advice",
+    "Technical Skill Development",
+    "Personal Branding"
+  ];
+
+  app.innerHTML = `
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="eyebrow">Practical growth for technology careers</p>
+        <h1>Build a tech career with clearer moves.</h1>
+        <p class="lead">Actionable articles, leadership playbooks, interview guidance, and career systems for engineers, product managers, technical leaders, and people entering tech.</p>
+        <div class="actions">
+          <a class="button primary" href="#/articles">Explore Articles</a>
+          <a class="button" href="#/search?category=career-growth">Start Learning</a>
+          <a class="button ghost" href="#/search?q=promotion">View Career Tips</a>
+        </div>
+      </div>
+      <div class="hero-preview" aria-label="Platform highlights">
+        <div class="preview-tile"><strong>${published.length}</strong><span>published guides</span></div>
+        <div class="preview-tile"><strong>${published.reduce((sum, article) => sum + article.views, 0).toLocaleString()}</strong><span>tracked reads</span></div>
+        <div class="preview-tile"><strong>${state.categories.length}</strong><span>career paths</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Highlights</p>
+          <h2>Growth systems for modern IT roles.</h2>
+        </div>
+        <p>From individual contributor scope to management readiness, the platform is organized around work professionals can apply immediately.</p>
+      </div>
+      <div class="grid cols-4">
+        ${benefits.map((item) => `<div class="card feature-card"><h3>${item}</h3><p>Focused guidance, examples, and next actions for measurable progress.</p></div>`).join("")}
+      </div>
+    </section>
+
+    <section class="section tight">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Featured articles</p>
+          <h2>Editor picks and trending reads.</h2>
+        </div>
+        <a class="button" href="#/articles">View all</a>
+      </div>
+      <div class="grid cols-3">${featured.map(articleCard).join("")}</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Most popular</p>
+          <h2>What readers are using now.</h2>
+        </div>
+      </div>
+      <div class="grid cols-3">${popular.map(articleCard).join("")}</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Categories</p>
+          <h2>Browse by career direction.</h2>
+        </div>
+      </div>
+      <div class="grid cols-4">
+        ${state.categories
+          .map(
+            (category) => `
+          <a class="card category-card" href="#/search?category=${category.id}">
+            <h3>${escapeHtml(category.name)}</h3>
+            <p>${escapeHtml(category.description)}</p>
+          </a>`
+          )
+          .join("")}
+      </div>
+    </section>
+
+    <section class="testimonial-band">
+      <div class="section">
+        <p class="eyebrow">Success stories</p>
+        <blockquote class="quote">"The next version of this platform can feature reader outcomes, career transitions, and promotion stories from the IT Career Boost community."</blockquote>
+        <p class="muted">Placeholder testimonial area ready for real customer proof.</p>
+      </div>
+    </section>
+
+    <footer class="footer-band">
+      <div class="section tight site-footer">
+        <strong>IT Career Boost</strong>
+        <div class="pill-list">
+          <a href="#/about" class="pill">About</a>
+          <a href="mailto:hello@itcareerboost.example" class="pill">Contact</a>
+          <a href="#/privacy" class="pill">Privacy Policy</a>
+          <a href="#/terms" class="pill">Terms of Service</a>
+          <a href="https://www.linkedin.com" class="pill">LinkedIn</a>
+        </div>
+      </div>
+    </footer>
+  `;
+}
+
+function sortArticles(articles, sort) {
+  const copy = [...articles];
+  if (sort === "popular" || sort === "views") return copy.sort((a, b) => b.views - a.views);
+  return copy.sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0));
+}
+
+function readParams() {
+  const query = (location.hash.split("?")[1] || "").trim();
+  return new URLSearchParams(query);
+}
+
+function filterArticles(source, params) {
+  const query = (params.get("q") || "").toLowerCase();
+  const category = params.get("category") || "";
+  const tag = params.get("tag") || "";
+  return source.filter((article) => {
+    const haystack = `${article.title} ${article.summary} ${article.content.replace(/<[^>]+>/g, " ")} ${getCategoryName(article.category)} ${article.tags.join(" ")}`.toLowerCase();
+    const matchesQuery = !query || haystack.includes(query);
+    const matchesCategory = !category || article.category === category;
+    const matchesTag = !tag || article.tags.includes(tag);
+    return matchesQuery && matchesCategory && matchesTag;
+  });
+}
+
+function renderArticleList(searchMode = false) {
+  const params = readParams();
+  const sort = params.get("sort") || "newest";
+  const page = Number(params.get("page") || 1);
+  const perPage = 6;
+  const filtered = sortArticles(filterArticles(getPublishedArticles(), params), sort);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const currentPage = Math.min(page, totalPages);
+  const visible = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
+  const title = searchMode ? "Search resources" : "Article library";
+  updateSeo(`${title} | IT Career Boost`, "Search actionable career resources for technology professionals.");
+
+  app.innerHTML = `
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">${searchMode ? "Search" : "Articles"}</p>
+          <h1>${title}</h1>
+          <p class="lead">${searchMode ? "Find guidance across titles, article content, categories, and tags." : "Browse practical career advice by category, tag, popularity, or publish date."}</p>
+        </div>
+      </div>
+      <form class="filter-bar" data-filter-form>
+        <div class="field span-2">
+          <label for="q">Search</label>
+          <input id="q" name="q" value="${escapeHtml(params.get("q") || "")}" placeholder="Promotion, resume, manager..." />
+        </div>
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            <option value="">All categories</option>
+            ${state.categories.map((category) => `<option value="${category.id}" ${params.get("category") === category.id ? "selected" : ""}>${escapeHtml(category.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label for="tag">Tag</label>
+          <select id="tag" name="tag">
+            <option value="">All tags</option>
+            ${state.tags.map((tag) => `<option value="${tag.name}" ${params.get("tag") === tag.name ? "selected" : ""}>${escapeHtml(tag.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label for="sort">Sort</label>
+          <select id="sort" name="sort">
+            <option value="newest" ${sort === "newest" ? "selected" : ""}>Newest</option>
+            <option value="popular" ${sort === "popular" ? "selected" : ""}>Most Popular</option>
+            <option value="views" ${sort === "views" ? "selected" : ""}>Most Viewed</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button class="button primary" type="submit">${icon("search")} Search</button>
+          <a class="button ghost" href="#/${searchMode ? "search" : "articles"}">Reset</a>
+        </div>
+      </form>
+      <p class="muted">${filtered.length} matching article${filtered.length === 1 ? "" : "s"}</p>
+      <div class="grid cols-3">${visible.length ? visible.map(articleCard).join("") : `<div class="card card-body span-4"><h3>No matches yet</h3><p class="muted">Try a broader search or another category.</p></div>`}</div>
+      <div class="actions">
+        ${currentPage > 1 ? `<a class="button" href="${pageLink(currentPage - 1)}">Previous</a>` : ""}
+        <span class="pill">Page ${currentPage} of ${totalPages}</span>
+        ${currentPage < totalPages ? `<a class="button" href="${pageLink(currentPage + 1)}">Next</a>` : ""}
+      </div>
+    </section>
+  `;
+
+  document.querySelector("[data-filter-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const next = new URLSearchParams();
+    ["q", "category", "tag", "sort"].forEach((key) => {
+      const value = data.get(key);
+      if (value) next.set(key, value);
+    });
+    if (data.get("q")) {
+      state.searches.unshift({ q: data.get("q"), at: new Date().toISOString() });
+      state.searches = state.searches.slice(0, 30);
+      writeState(state);
+    }
+    location.hash = `#/${searchMode ? "search" : "articles"}${next.toString() ? `?${next}` : ""}`;
+  });
+}
+
+function pageLink(page) {
+  const base = location.hash.split("?")[0];
+  const params = readParams();
+  params.set("page", page);
+  return `${base}?${params.toString()}`;
+}
+
+function renderArticle(slug) {
+  const article = state.articles.find((item) => item.slug === slug && item.status === "published");
+  if (!article) return renderNotFound();
+  article.views += 1;
+  writeState(state);
+  updateSeo(`${article.seoTitle || article.title} | IT Career Boost`, article.seoDescription || article.summary);
+  const related = getPublishedArticles().filter((item) => item.category === article.category && item.id !== article.id).slice(0, 3);
+
+  app.innerHTML = `
+    <section class="section">
+      <div class="article-layout">
+        <article>
+          <p class="eyebrow">${escapeHtml(getCategoryName(article.category))}</p>
+          <h1>${escapeHtml(article.title)}</h1>
+          <p class="lead">${escapeHtml(article.summary)}</p>
+          <div class="meta">
+            <span>${escapeHtml(article.author)}</span>
+            <span>${formatDate(article.publishedAt)}</span>
+            <span>${articleReadingTime(article)}</span>
+            <span>${article.views.toLocaleString()} views</span>
+          </div>
+          <div class="actions">
+            <button class="button" type="button" data-share>${icon("share")} Share Article</button>
+            <a class="button ghost" href="#/articles">Back to articles</a>
+          </div>
+          <img class="card-media" src="${article.image}" alt="" style="margin: 28px 0; border-radius: var(--radius);">
+          <div class="article-content">${article.content}</div>
+        </article>
+        <aside class="sidebar">
+          <div class="card card-body">
+            <h3>Tags</h3>
+            <div class="pill-list" style="margin-top: 12px;">${article.tags.map((tag) => `<a class="pill" href="#/search?tag=${encodeURIComponent(tag)}">${escapeHtml(tag)}</a>`).join("")}</div>
+          </div>
+          <div class="card card-body" style="margin-top: 16px;">
+            <h3>Related articles</h3>
+            ${related.length ? related.map((item) => `<p><a href="#/article/${item.slug}">${escapeHtml(item.title)}</a></p>`).join("") : `<p class="muted">More articles in this category are coming soon.</p>`}
+          </div>
+        </aside>
+      </div>
+    </section>
+  `;
+
+  document.querySelector("[data-share]").addEventListener("click", async () => {
+    const url = location.href;
+    if (navigator.share) {
+      await navigator.share({ title: article.title, text: article.summary, url });
+    } else {
+      await navigator.clipboard.writeText(url);
+      showToast("Article link copied.");
+    }
+  });
+}
+
+function requireAdmin() {
+  if (!isAdmin()) {
+    renderLogin();
+    return false;
+  }
+  return true;
+}
+
+function renderLogin() {
+  updateSeo("Admin Login | IT Career Boost", "Secure admin login for IT Career Boost.");
+  app.innerHTML = `
+    <section class="login-shell">
+      <div class="card card-body">
+        <p class="eyebrow">Admin</p>
+        <h1>Content control center.</h1>
+        <p class="muted">Use <strong>admin@itcareerboost.local</strong> and <strong>careerboost</strong> for this local demo.</p>
+        <form class="grid" data-login-form>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="button primary" type="submit">Log in</button>
+          <button class="button ghost" type="button" data-forgot>Forgot Password</button>
+        </form>
+      </div>
+    </section>
+  `;
+
+  document.querySelector("[data-login-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    if (data.get("email") === "admin@itcareerboost.local" && data.get("password") === "careerboost") {
+      sessionStorage.setItem(SESSION_KEY, "true");
+      showToast("Welcome back.");
+      location.hash = "#/admin/dashboard";
+    } else {
+      showToast("Invalid admin credentials.");
+    }
+  });
+  document.querySelector("[data-forgot]").addEventListener("click", () => showToast("Password reset flow is ready to connect to email service."));
+}
+
+function renderDashboard() {
+  if (!requireAdmin()) return;
+  updateSeo("Admin Dashboard | IT Career Boost", "Admin analytics dashboard.");
+  const totalViews = state.articles.reduce((sum, article) => sum + article.views, 0);
+  const published = state.articles.filter((article) => article.status === "published");
+  const top = [...state.articles].sort((a, b) => b.views - a.views).slice(0, 5);
+  const recent = [...state.articles].sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0)).slice(0, 5);
+  const categoryRows = state.categories.map((category) => {
+    const articles = state.articles.filter((article) => article.category === category.id);
+    return { name: category.name, count: articles.length, views: articles.reduce((sum, article) => sum + article.views, 0) };
+  });
+
+  app.innerHTML = `
+    <section class="section">
+      ${adminHeader("Dashboard")}
+      <div class="stat-grid">
+        <div class="card stat"><span class="muted">Total Articles</span><strong>${state.articles.length}</strong></div>
+        <div class="card stat"><span class="muted">Published</span><strong>${published.length}</strong></div>
+        <div class="card stat"><span class="muted">Total Views</span><strong>${totalViews.toLocaleString()}</strong></div>
+        <div class="card stat"><span class="muted">Searches</span><strong>${state.searches.length}</strong></div>
+      </div>
+      <div class="grid cols-2" style="margin-top: 24px;">
+        <div class="card card-body">
+          <h3>Most viewed articles</h3>
+          ${articleTable(top, false)}
+        </div>
+        <div class="card card-body">
+          <h3>Recently published</h3>
+          ${articleTable(recent, false)}
+        </div>
+      </div>
+      <div class="grid cols-2" style="margin-top: 24px;">
+        <div class="card card-body">
+          <h3>Category performance</h3>
+          <div class="table-wrap">
+            <table><thead><tr><th>Category</th><th>Articles</th><th>Views</th></tr></thead><tbody>
+              ${categoryRows.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${row.count}</td><td>${row.views.toLocaleString()}</td></tr>`).join("")}
+            </tbody></table>
+          </div>
+        </div>
+        <div class="card card-body">
+          <h3>Search trends</h3>
+          ${state.searches.length ? state.searches.slice(0, 8).map((search) => `<p><strong>${escapeHtml(search.q)}</strong><br><span class="muted">${new Date(search.at).toLocaleString()}</span></p>`).join("") : `<p class="muted">Search terms will appear here as readers use the site.</p>`}
+        </div>
+      </div>
+    </section>
+  `;
+  bindAdminActions();
+}
+
+function adminHeader(title) {
+  return `
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Admin</p>
+        <h1>${title}</h1>
+      </div>
+      <div class="actions">
+        <a class="button primary" href="#/admin/editor">${icon("plus")} Create New Article</a>
+        <a class="button" href="#/admin/articles">Manage Articles</a>
+        <a class="button" href="#/admin/taxonomy">Categories & Tags</a>
+        <button class="button ghost" type="button" data-logout>Log out</button>
+      </div>
+    </div>
+  `;
+}
+
+function articleTable(articles, editable = true) {
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Title</th><th>Status</th><th>Views</th>${editable ? "<th>Actions</th>" : ""}</tr></thead>
+        <tbody>
+          ${articles
+            .map(
+              (article) => `
+            <tr>
+              <td><strong>${escapeHtml(article.title)}</strong><br><span class="muted">${escapeHtml(getCategoryName(article.category))} · ${formatDate(article.publishedAt)}</span></td>
+              <td><span class="status ${article.status}">${escapeHtml(article.status)}</span></td>
+              <td>${article.views.toLocaleString()}</td>
+              ${editable ? `<td><a class="button" href="#/admin/editor/${article.id}">${icon("edit")} Edit</a></td>` : ""}
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function bindAdminActions() {
+  document.querySelectorAll("[data-logout]").forEach((button) => {
+    button.addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      showToast("Logged out.");
+      location.hash = "#/admin";
+    });
+  });
+}
+
+function renderAdminArticles() {
+  if (!requireAdmin()) return;
+  updateSeo("Manage Articles | IT Career Boost", "Manage CMS articles.");
+  app.innerHTML = `
+    <section class="section">
+      ${adminHeader("Manage articles")}
+      <div class="card card-body">
+        ${articleTable(state.articles)}
+      </div>
+    </section>
+  `;
+  bindAdminActions();
+}
+
+function renderEditor(id) {
+  if (!requireAdmin()) return;
+  const article = id ? state.articles.find((item) => item.id === id) : null;
+  updateSeo(`${article ? "Edit" : "Create"} Article | IT Career Boost`, "Article editor.");
+  const draft = article || {
+    title: "",
+    slug: "",
+    summary: "",
+    content: "",
+    category: state.categories[0]?.id || "",
+    tags: [],
+    image: imageFor("photo-1497366754035-f200968a6e72"),
+    author: "Editorial Team",
+    status: "draft",
+    publishedAt: new Date().toISOString().slice(0, 10),
+    scheduledAt: "",
+    seoTitle: "",
+    seoDescription: "",
+    views: 0,
+    featured: false,
+    editorPick: false
+  };
+
+  app.innerHTML = `
+    <section class="section">
+      ${adminHeader(article ? "Edit article" : "Create article")}
+      <form class="card card-body form-grid" data-editor-form>
+        <div class="field span-2"><label for="title">Title</label><input id="title" name="title" value="${escapeHtml(draft.title)}" required></div>
+        <div class="field span-2"><label for="slug">Slug</label><input id="slug" name="slug" value="${escapeHtml(draft.slug)}" required></div>
+        <div class="field span-4"><label for="summary">Summary</label><textarea id="summary" name="summary" required>${escapeHtml(draft.summary)}</textarea></div>
+        <div class="field"><label for="author">Author</label><input id="author" name="author" value="${escapeHtml(draft.author)}" required></div>
+        <div class="field"><label for="category">Category</label><select id="category" name="category">${state.categories.map((category) => `<option value="${category.id}" ${draft.category === category.id ? "selected" : ""}>${escapeHtml(category.name)}</option>`).join("")}</select></div>
+        <div class="field"><label for="status">Publish Status</label><select id="status" name="status">${["draft", "published", "scheduled", "archived"].map((status) => `<option value="${status}" ${draft.status === status ? "selected" : ""}>${status}</option>`).join("")}</select></div>
+        <div class="field"><label for="publishedAt">Publish Date</label><input id="publishedAt" name="publishedAt" type="date" value="${escapeHtml(draft.publishedAt)}"></div>
+        <div class="field span-2"><label for="tags">Tags</label><input id="tags" name="tags" value="${escapeHtml(draft.tags.join(", "))}" placeholder="Career Tips, Promotion"></div>
+        <div class="field span-2"><label for="image">Cover Image URL</label><input id="image" name="image" value="${escapeHtml(draft.image)}"></div>
+        <div class="field span-2"><label for="seoTitle">SEO Title</label><input id="seoTitle" name="seoTitle" value="${escapeHtml(draft.seoTitle)}"></div>
+        <div class="field span-2"><label for="seoDescription">SEO Description</label><input id="seoDescription" name="seoDescription" value="${escapeHtml(draft.seoDescription)}"></div>
+        <div class="field"><label><input name="featured" type="checkbox" ${draft.featured ? "checked" : ""}> Featured</label></div>
+        <div class="field"><label><input name="editorPick" type="checkbox" ${draft.editorPick ? "checked" : ""}> Editor's Pick</label></div>
+        <div class="field span-4"><label for="content">Full Article Content</label><textarea id="content" name="content" required>${escapeHtml(draft.content)}</textarea></div>
+        <div class="actions span-4">
+          <button class="button primary" type="submit">Save Article</button>
+          ${article ? `<button class="button danger" type="button" data-delete="${article.id}">Soft Delete</button>` : ""}
+          <a class="button ghost" href="#/admin/articles">Cancel</a>
+        </div>
+      </form>
+    </section>
+  `;
+
+  bindAdminActions();
+  const titleInput = document.querySelector("#title");
+  const slugInput = document.querySelector("#slug");
+  titleInput.addEventListener("input", () => {
+    if (!article || !slugInput.value.trim()) slugInput.value = slugify(titleInput.value);
+  });
+  document.querySelector("[data-editor-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const saved = {
+      ...(article || { id: crypto.randomUUID(), views: 0 }),
+      title: data.get("title").trim(),
+      slug: slugify(data.get("slug")),
+      summary: data.get("summary").trim(),
+      content: data.get("content").trim(),
+      category: data.get("category"),
+      tags: data.get("tags").split(",").map((tag) => tag.trim()).filter(Boolean),
+      image: data.get("image").trim(),
+      author: data.get("author").trim(),
+      status: data.get("status"),
+      publishedAt: data.get("publishedAt"),
+      scheduledAt: data.get("status") === "scheduled" ? data.get("publishedAt") : "",
+      seoTitle: data.get("seoTitle").trim(),
+      seoDescription: data.get("seoDescription").trim(),
+      featured: data.get("featured") === "on",
+      editorPick: data.get("editorPick") === "on"
+    };
+    saved.tags.forEach((tagName) => {
+      if (!state.tags.some((tag) => tag.name.toLowerCase() === tagName.toLowerCase())) {
+        state.tags.push({ id: slugify(tagName), name: tagName });
+      }
+    });
+    if (article) {
+      state.articles = state.articles.map((item) => (item.id === article.id ? saved : item));
+    } else {
+      state.articles.unshift(saved);
+    }
+    writeState(state);
+    showToast("Article saved.");
+    location.hash = "#/admin/articles";
+  });
+
+  document.querySelector("[data-delete]")?.addEventListener("click", (event) => {
+    const targetId = event.currentTarget.dataset.delete;
+    const deleted = state.articles.find((item) => item.id === targetId);
+    if (deleted) {
+      state.deletedArticles.push({ ...deleted, deletedAt: new Date().toISOString() });
+      state.articles = state.articles.filter((item) => item.id !== targetId);
+      writeState(state);
+      showToast("Article soft deleted.");
+      location.hash = "#/admin/articles";
+    }
+  });
+}
+
+function renderTaxonomy() {
+  if (!requireAdmin()) return;
+  updateSeo("Categories and Tags | IT Career Boost", "Manage content taxonomy.");
+  app.innerHTML = `
+    <section class="section">
+      ${adminHeader("Categories and tags")}
+      <div class="grid cols-2">
+        <div class="card card-body">
+          <h3>Categories</h3>
+          <form class="admin-toolbar" data-category-form>
+            <div class="field span-2"><label for="categoryName">Name</label><input id="categoryName" name="name" required></div>
+            <div class="field span-2"><label for="categoryDescription">Description</label><input id="categoryDescription" name="description" required></div>
+            <button class="button primary span-4" type="submit">Create Category</button>
+          </form>
+          ${state.categories.map((category) => `<p><strong>${escapeHtml(category.name)}</strong><br><span class="muted">${escapeHtml(category.description)}</span></p>`).join("")}
+        </div>
+        <div class="card card-body">
+          <h3>Tags</h3>
+          <form class="admin-toolbar" data-tag-form>
+            <div class="field span-2"><label for="tagName">Name</label><input id="tagName" name="name" required></div>
+            <button class="button primary span-2" type="submit">Create Tag</button>
+          </form>
+          <div class="pill-list">${state.tags.map((tag) => `<span class="pill">${escapeHtml(tag.name)}</span>`).join("")}</div>
+        </div>
+      </div>
+    </section>
+  `;
+  bindAdminActions();
+  document.querySelector("[data-category-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    state.categories.push({ id: slugify(data.get("name")), name: data.get("name").trim(), description: data.get("description").trim() });
+    writeState(state);
+    showToast("Category created.");
+    renderTaxonomy();
+  });
+  document.querySelector("[data-tag-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = new FormData(event.currentTarget).get("name").trim();
+    state.tags.push({ id: slugify(name), name });
+    writeState(state);
+    showToast("Tag created.");
+    renderTaxonomy();
+  });
+}
+
+function renderStaticPage(kind) {
+  const content = {
+    about: ["About", "IT Career Boost is a content platform for practical technology career growth, built for engineers, product managers, IT students, career changers, and technology leaders."],
+    privacy: ["Privacy Policy", "This local demo stores article and admin session data in your browser only. A production deployment should connect authentication, analytics, and CMS storage to trusted services."],
+    terms: ["Terms of Service", "Use the guidance as educational content. Production terms should be reviewed before public launch."]
+  }[kind];
+  updateSeo(`${content[0]} | IT Career Boost`, content[1]);
+  app.innerHTML = `<section class="section"><p class="eyebrow">IT Career Boost</p><h1>${content[0]}</h1><p class="lead">${content[1]}</p><a class="button" href="#/">Back home</a></section>`;
+}
+
+function renderNotFound() {
+  updateSeo("Page Not Found | IT Career Boost", "Page not found.");
+  app.innerHTML = `<section class="section"><p class="eyebrow">404</p><h1>That page is not available.</h1><p class="lead">The route may have moved or the article may not be published.</p><a class="button primary" href="#/">Go home</a></section>`;
+}
+
+function route() {
+  state = readState();
+  setActiveNav();
+  const path = (location.hash || "#/").replace(/^#\/?/, "");
+  const cleanPath = path.split("?")[0];
+  const parts = cleanPath.split("/").filter(Boolean);
+
+  if (!parts.length) return renderHome();
+  if (parts[0] === "articles") return renderArticleList(false);
+  if (parts[0] === "search") return renderArticleList(true);
+  if (parts[0] === "article" && parts[1]) return renderArticle(parts[1]);
+  if (parts[0] === "admin" && !parts[1]) return isAdmin() ? renderDashboard() : renderLogin();
+  if (parts[0] === "admin" && parts[1] === "dashboard") return renderDashboard();
+  if (parts[0] === "admin" && parts[1] === "articles") return renderAdminArticles();
+  if (parts[0] === "admin" && parts[1] === "editor") return renderEditor(parts[2]);
+  if (parts[0] === "admin" && parts[1] === "taxonomy") return renderTaxonomy();
+  if (["about", "privacy", "terms"].includes(parts[0])) return renderStaticPage(parts[0]);
+  return renderNotFound();
+}
+
+function boot() {
+  const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+  document.documentElement.dataset.theme = savedTheme;
+  document.querySelector("[data-theme-toggle]").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem(THEME_KEY, next);
+  });
+  document.querySelector(".menu-toggle").addEventListener("click", (event) => {
+    const links = document.querySelector("[data-nav-links]");
+    const isOpen = links.classList.toggle("open");
+    event.currentTarget.setAttribute("aria-expanded", String(isOpen));
+  });
+  document.querySelector("[data-nav-links]").addEventListener("click", () => {
+    document.querySelector("[data-nav-links]").classList.remove("open");
+    document.querySelector(".menu-toggle").setAttribute("aria-expanded", "false");
+  });
+  window.addEventListener("hashchange", route);
+  route();
+}
+
+boot();
