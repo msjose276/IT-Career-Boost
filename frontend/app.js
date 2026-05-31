@@ -245,6 +245,14 @@ let state = readState();
 const app = document.querySelector("#app");
 const toast = document.querySelector("#toast");
 let apiAvailable = false;
+const reader = {
+  chunks: [],
+  index: 0,
+  isPlaying: false,
+  isPaused: false,
+  voiceName: "",
+  rate: 1
+};
 
 async function apiRequest(path, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -347,9 +355,210 @@ function icon(name) {
     plus: "+",
     edit: "✎",
     chart: "▥",
-    share: "↗"
+    share: "↗",
+    play: "▶",
+    pause: "Ⅱ",
+    stop: "■"
   };
   return `<span aria-hidden="true">${icons[name] || ""}</span>`;
+}
+
+function stopReader() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  reader.isPlaying = false;
+  reader.isPaused = false;
+  reader.index = 0;
+}
+
+function articleToSpeechChunks(article) {
+  const container = document.createElement("div");
+  container.innerHTML = article.content;
+  const text = [
+    article.title,
+    article.summary,
+    ...Array.from(container.querySelectorAll("h2, h3, p, li, blockquote")).map((node) => node.textContent.trim())
+  ]
+    .join(". ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.match(/.{1,220}(?:\s|$)/g)?.map((chunk) => chunk.trim()).filter(Boolean) || [];
+}
+
+function readerVoices() {
+  if (!("speechSynthesis" in window)) return [];
+  return window.speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith("en"));
+}
+
+function updateReaderUi() {
+  const status = document.querySelector("[data-reader-status]");
+  const playButton = document.querySelector("[data-reader-play]");
+  const pauseButton = document.querySelector("[data-reader-pause]");
+  const stopButton = document.querySelector("[data-reader-stop]");
+  const progress = document.querySelector("[data-reader-progress]");
+  const percent = reader.chunks.length ? Math.round((reader.index / reader.chunks.length) * 100) : 0;
+
+  if (status) {
+    status.textContent = reader.isPlaying
+      ? reader.isPaused ? "Paused" : "Reading"
+      : "Ready";
+  }
+  if (playButton) playButton.innerHTML = reader.isPaused ? `${icon("play")} Resume` : `${icon("play")} Listen`;
+  if (pauseButton) pauseButton.disabled = !reader.isPlaying || reader.isPaused;
+  if (stopButton) stopButton.disabled = !reader.isPlaying && reader.index === 0;
+  if (progress) progress.style.width = `${percent}%`;
+}
+
+function speakReaderChunk() {
+  if (!reader.isPlaying || reader.isPaused || reader.index >= reader.chunks.length) {
+    if (reader.index >= reader.chunks.length) {
+      reader.isPlaying = false;
+      reader.index = 0;
+    }
+    updateReaderUi();
+    return;
+  }
+
+  const utterance = new SpeechSynthesisUtterance(reader.chunks[reader.index]);
+  const selectedVoice = readerVoices().find((voice) => voice.name === reader.voiceName);
+  if (selectedVoice) utterance.voice = selectedVoice;
+  utterance.rate = reader.rate;
+  utterance.onend = () => {
+    reader.index += 1;
+    updateReaderUi();
+    speakReaderChunk();
+  };
+  utterance.onerror = () => {
+    reader.isPlaying = false;
+    reader.isPaused = false;
+    updateReaderUi();
+    showToast("Audio reader stopped.");
+  };
+  window.speechSynthesis.speak(utterance);
+  updateReaderUi();
+}
+
+function renderReaderControls(article) {
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    return `
+      <div class="card card-body reader-card">
+        <h3>Audio Reader</h3>
+        <p class="muted">Audio playback is not available in this browser.</p>
+      </div>
+    `;
+  }
+
+  const voices = readerVoices();
+  return `
+    <div class="card card-body reader-card">
+      <div class="reader-head">
+        <div>
+          <h3>Audio Reader</h3>
+          <p class="muted">${articleReadingTime(article)} · <span data-reader-status>Ready</span></p>
+        </div>
+      </div>
+      <div class="reader-progress" aria-hidden="true"><span data-reader-progress></span></div>
+      <div class="reader-controls">
+        <button class="button primary" type="button" data-reader-play>${icon("play")} Listen</button>
+        <button class="button" type="button" data-reader-pause disabled>${icon("pause")} Pause</button>
+        <button class="button ghost" type="button" data-reader-stop disabled>${icon("stop")} Stop</button>
+      </div>
+      <div class="reader-settings">
+        <div class="field">
+          <label for="readerRate">Speed</label>
+          <select id="readerRate" data-reader-rate>
+            <option value="0.85">0.85x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.3">1.3x</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="readerVoice">Voice</label>
+          <select id="readerVoice" data-reader-voice>
+            <option value="">Default</option>
+            ${voices.map((voice) => `<option value="${escapeHtml(voice.name)}">${escapeHtml(voice.name)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindReaderControls(article) {
+  const playButton = document.querySelector("[data-reader-play]");
+  if (!playButton) return;
+
+  reader.chunks = articleToSpeechChunks(article);
+  reader.index = 0;
+  reader.isPlaying = false;
+  reader.isPaused = false;
+  reader.voiceName = document.querySelector("[data-reader-voice]")?.value || "";
+  reader.rate = Number(document.querySelector("[data-reader-rate]")?.value || 1);
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      const voiceSelect = document.querySelector("[data-reader-voice]");
+      if (!voiceSelect || voiceSelect.options.length > 1) return;
+      voiceSelect.insertAdjacentHTML("beforeend", readerVoices()
+        .map((voice) => `<option value="${escapeHtml(voice.name)}">${escapeHtml(voice.name)}</option>`)
+        .join(""));
+    };
+  }
+
+  playButton.addEventListener("click", () => {
+    if (!reader.chunks.length) return showToast("No article text available to read.");
+    if (reader.isPaused) {
+      reader.isPaused = false;
+      window.speechSynthesis.resume();
+      updateReaderUi();
+      return;
+    }
+    stopReader();
+    reader.chunks = articleToSpeechChunks(article);
+    reader.isPlaying = true;
+    reader.rate = Number(document.querySelector("[data-reader-rate]")?.value || 1);
+    reader.voiceName = document.querySelector("[data-reader-voice]")?.value || "";
+    speakReaderChunk();
+  });
+
+  document.querySelector("[data-reader-pause]")?.addEventListener("click", () => {
+    if (!reader.isPlaying) return;
+    reader.isPaused = true;
+    window.speechSynthesis.pause();
+    updateReaderUi();
+  });
+
+  document.querySelector("[data-reader-stop]")?.addEventListener("click", () => {
+    stopReader();
+    updateReaderUi();
+  });
+
+  document.querySelector("[data-reader-rate]")?.addEventListener("change", (event) => {
+    reader.rate = Number(event.currentTarget.value);
+    if (reader.isPlaying) {
+      const nextIndex = reader.index;
+      window.speechSynthesis.cancel();
+      reader.index = nextIndex;
+      reader.isPlaying = true;
+      reader.isPaused = false;
+      speakReaderChunk();
+    }
+  });
+
+  document.querySelector("[data-reader-voice]")?.addEventListener("change", (event) => {
+    reader.voiceName = event.currentTarget.value;
+    if (reader.isPlaying) {
+      const nextIndex = reader.index;
+      window.speechSynthesis.cancel();
+      reader.index = nextIndex;
+      reader.isPlaying = true;
+      reader.isPaused = false;
+      speakReaderChunk();
+    }
+  });
+
+  updateReaderUi();
 }
 
 function articleCard(article) {
@@ -635,6 +844,7 @@ async function renderArticle(slug) {
           <div class="article-content">${article.content}</div>
         </article>
         <aside class="sidebar">
+          ${renderReaderControls(article)}
           <div class="card card-body">
             <h3>Tags</h3>
             <div class="pill-list" style="margin-top: 12px;">${article.tags.map((tag) => `<a class="pill" href="#/search?tag=${encodeURIComponent(tag)}">${escapeHtml(tag)}</a>`).join("")}</div>
@@ -657,6 +867,7 @@ async function renderArticle(slug) {
       showToast("Article link copied.");
     }
   });
+  bindReaderControls(article);
 }
 
 function requireAdmin() {
@@ -1041,6 +1252,7 @@ function renderNotFound() {
 }
 
 async function route() {
+  stopReader();
   setActiveNav();
   const path = (location.hash || "#/").replace(/^#\/?/, "");
   const cleanPath = path.split("?")[0];

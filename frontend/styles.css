@@ -523,6 +523,60 @@ h3 {
   top: 92px;
 }
 
+.reader-card {
+  margin-bottom: 16px;
+}
+
+.reader-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reader-head p {
+  margin: 8px 0 0;
+}
+
+.reader-progress {
+  height: 8px;
+  margin: 16px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.reader-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transition: width 180ms ease;
+}
+
+.reader-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.reader-controls .button {
+  min-width: 0;
+  padding-inline: 12px;
+}
+
+.reader-controls .button.ghost {
+  grid-column: 1 / -1;
+}
+
+.reader-settings {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
