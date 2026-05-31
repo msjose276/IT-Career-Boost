@@ -7,6 +7,8 @@ const PRODUCTION_API_BASE = "https://it-career-boost-backend-production.up.railw
 const LOCAL_API_BASE = "http://127.0.0.1:8080/api";
 const IS_LOCAL_APP = ["localhost", "127.0.0.1"].includes(location.hostname);
 const API_BASE = IS_LOCAL_APP ? LOCAL_API_BASE : localStorage.getItem(API_BASE_KEY) || PRODUCTION_API_BASE;
+const ADMIN_PATH = "mateusjose";
+const ADMIN_HASH = `#/${ADMIN_PATH}`;
 
 const imageFor = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=80`;
 
@@ -973,7 +975,7 @@ function renderLogin() {
       <div class="card card-body">
         <p class="eyebrow">Admin</p>
         <h1>Content control center.</h1>
-        <p class="muted">Use <strong>admin@itcareerboost.local</strong> and <strong>careerboost</strong> for this local demo.</p>
+        <p class="muted">Authorized access only.</p>
         <form class="grid" data-login-form>
           <div class="field">
             <label for="email">Email</label>
@@ -1002,7 +1004,7 @@ function renderLogin() {
       sessionStorage.setItem(SESSION_KEY, "true");
       await loadAdminState();
       showToast("Welcome back.");
-      location.hash = "#/admin/dashboard";
+      location.hash = `${ADMIN_HASH}/dashboard`;
     } catch (error) {
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem(SESSION_KEY);
@@ -1095,9 +1097,9 @@ function adminHeader(title) {
         <h1>${title}</h1>
       </div>
       <div class="actions">
-        <a class="button primary" href="#/admin/editor">${icon("plus")} Create New Article</a>
-        <a class="button" href="#/admin/articles">Manage Articles</a>
-        <a class="button" href="#/admin/taxonomy">Categories & Tags</a>
+        <a class="button primary" href="${ADMIN_HASH}/editor">${icon("plus")} Create New Article</a>
+        <a class="button" href="${ADMIN_HASH}/articles">Manage Articles</a>
+        <a class="button" href="${ADMIN_HASH}/taxonomy">Categories & Tags</a>
         <button class="button ghost" type="button" data-logout>Log out</button>
       </div>
     </div>
@@ -1117,7 +1119,7 @@ function articleTable(articles, editable = true) {
               <td><strong>${escapeHtml(article.title)}</strong><br><span class="muted">${escapeHtml(getCategoryName(article.category))} · ${formatDate(article.publishedAt)}</span></td>
               <td><span class="status ${article.status}">${escapeHtml(article.status)}</span></td>
               <td>${article.views.toLocaleString()}</td>
-              ${editable ? `<td><a class="button" href="#/admin/editor/${article.id}">${icon("edit")} Edit</a></td>` : ""}
+              ${editable ? `<td><a class="button" href="${ADMIN_HASH}/editor/${article.id}">${icon("edit")} Edit</a></td>` : ""}
             </tr>`
             )
             .join("")}
@@ -1133,7 +1135,7 @@ function bindAdminActions() {
       sessionStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
       showToast("Logged out.");
-      location.hash = "#/admin";
+      location.hash = ADMIN_HASH;
     });
   });
 }
@@ -1208,7 +1210,7 @@ async function renderEditor(id) {
         <div class="actions span-4">
           <button class="button primary" type="submit">Save Article</button>
           ${article ? `<button class="button danger" type="button" data-delete="${article.id}">Soft Delete</button>` : ""}
-          <a class="button ghost" href="#/admin/articles">Cancel</a>
+          <a class="button ghost" href="${ADMIN_HASH}/articles">Cancel</a>
         </div>
       </form>
     </section>
@@ -1254,7 +1256,7 @@ async function renderEditor(id) {
       }
       await loadAdminState();
       showToast("Article saved.");
-      location.hash = "#/admin/articles";
+      location.hash = `${ADMIN_HASH}/articles`;
     } catch (error) {
       showToast(error.message || "Article could not be saved.");
     }
@@ -1266,7 +1268,7 @@ async function renderEditor(id) {
       await apiRequest(`/admin/articles/${targetId}`, { method: "DELETE", auth: true });
       await loadAdminState();
       showToast("Article soft deleted.");
-      location.hash = "#/admin/articles";
+      location.hash = `${ADMIN_HASH}/articles`;
     } catch (error) {
       showToast(error.message || "Article could not be deleted.");
     }
@@ -1375,11 +1377,11 @@ async function route() {
   if (parts[0] === "articles") return renderArticleList(false);
   if (parts[0] === "search") return renderArticleList(true);
   if (parts[0] === "article" && parts[1]) return await renderArticle(parts[1]);
-  if (parts[0] === "admin" && !parts[1]) return isAdmin() ? await renderDashboard() : renderLogin();
-  if (parts[0] === "admin" && parts[1] === "dashboard") return await renderDashboard();
-  if (parts[0] === "admin" && parts[1] === "articles") return await renderAdminArticles();
-  if (parts[0] === "admin" && parts[1] === "editor") return await renderEditor(parts[2]);
-  if (parts[0] === "admin" && parts[1] === "taxonomy") return await renderTaxonomy();
+  if (parts[0] === ADMIN_PATH && !parts[1]) return isAdmin() ? await renderDashboard() : renderLogin();
+  if (parts[0] === ADMIN_PATH && parts[1] === "dashboard") return await renderDashboard();
+  if (parts[0] === ADMIN_PATH && parts[1] === "articles") return await renderAdminArticles();
+  if (parts[0] === ADMIN_PATH && parts[1] === "editor") return await renderEditor(parts[2]);
+  if (parts[0] === ADMIN_PATH && parts[1] === "taxonomy") return await renderTaxonomy();
   if (["about", "privacy", "terms"].includes(parts[0])) return renderStaticPage(parts[0]);
   return renderNotFound();
 }
