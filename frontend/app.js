@@ -5,8 +5,8 @@ const THEME_KEY = "it-career-boost-theme";
 const API_BASE_KEY = "it-career-boost-api-base";
 const PRODUCTION_API_BASE = "https://it-career-boost-backend-production.up.railway.app/api";
 const LOCAL_API_BASE = "http://127.0.0.1:8080/api";
-const DEFAULT_API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname) ? LOCAL_API_BASE : PRODUCTION_API_BASE;
-const API_BASE = localStorage.getItem(API_BASE_KEY) || DEFAULT_API_BASE;
+const IS_LOCAL_APP = ["localhost", "127.0.0.1"].includes(location.hostname);
+const API_BASE = IS_LOCAL_APP ? LOCAL_API_BASE : localStorage.getItem(API_BASE_KEY) || PRODUCTION_API_BASE;
 
 const imageFor = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=80`;
 
@@ -305,6 +305,87 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
   setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function newsletterSection(source) {
+  const inputId = `newsletterEmail-${slugify(source) || "website"}`;
+  return `
+    <section class="newsletter-band">
+      <div class="section newsletter-shell">
+        <div>
+          <p class="eyebrow">Newsletter</p>
+          <h2>Get practical career moves in your inbox.</h2>
+          <p class="lead">A short weekly note with article highlights, interview prep, leadership prompts, and useful IT career resources.</p>
+        </div>
+        <form class="newsletter-form" data-newsletter-form>
+          <input type="hidden" name="source" value="${escapeHtml(source)}">
+          <div class="field">
+            <label for="${inputId}">Email address</label>
+            <input id="${inputId}" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+          <button class="button primary" type="submit">Subscribe</button>
+          <p class="muted">No spam. Unsubscribe anytime.</p>
+          <p class="newsletter-feedback" data-newsletter-feedback role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  `;
+}
+
+function bindNewsletterForms() {
+  document.querySelectorAll("[data-newsletter-form]").forEach((form) => {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const email = String(data.get("email") || "").trim().toLowerCase();
+      const source = String(data.get("source") || location.hash || "website");
+      const button = form.querySelector("button");
+      const feedback = form.querySelector("[data-newsletter-feedback]");
+      form.classList.remove("subscribed");
+      form.querySelector("[data-newsletter-confirmation]")?.remove();
+      if (feedback) {
+        feedback.textContent = "";
+        feedback.dataset.state = "";
+      }
+      button.disabled = true;
+      button.textContent = "Subscribing...";
+
+      let subscription;
+      try {
+        subscription = await apiRequest("/newsletter/subscriptions", {
+          method: "POST",
+          body: { email, source }
+        });
+      } catch (error) {
+        if (feedback) {
+          feedback.textContent = "We could not subscribe you right now. Please try again.";
+          feedback.dataset.state = "warning";
+        }
+        showToast("Newsletter signup failed. Please try again.");
+        button.disabled = false;
+        button.textContent = "Subscribe";
+        return;
+      }
+
+      const subscribedEmail = subscription?.email || email;
+      form.reset();
+      if (feedback) {
+        feedback.textContent = "You are subscribed. Check your inbox for future IT Career Boost updates.";
+        feedback.dataset.state = "success";
+      }
+      form.insertAdjacentHTML("beforeend", `
+        <div class="newsletter-confirmation" data-newsletter-confirmation>
+          <strong>Subscribed</strong>
+          <span>Thanks. You will receive future IT Career Boost updates at ${escapeHtml(subscribedEmail)}.</span>
+        </div>
+      `);
+      form.classList.add("subscribed");
+      showToast("You are subscribed.");
+      button.disabled = false;
+      button.textContent = "Subscribe";
+    });
+  });
 }
 
 function getPublishedArticles() {
@@ -679,6 +760,8 @@ function renderHome() {
       </div>
     </section>
 
+    ${newsletterSection("home")}
+
     <footer class="footer-band">
       <div class="section tight site-footer">
         <strong>IT Career Boost</strong>
@@ -692,6 +775,7 @@ function renderHome() {
       </div>
     </footer>
   `;
+  bindNewsletterForms();
 }
 
 function sortArticles(articles, sort) {
@@ -779,6 +863,7 @@ function renderArticleList(searchMode = false) {
         ${currentPage < totalPages ? `<a class="button" href="${pageLink(currentPage + 1)}">Next</a>` : ""}
       </div>
     </section>
+    ${newsletterSection(searchMode ? "search" : "articles")}
   `;
 
   document.querySelector("[data-filter-form]").addEventListener("submit", (event) => {
@@ -798,6 +883,7 @@ function renderArticleList(searchMode = false) {
     apiRequest(`/articles?${next.toString()}`).catch(() => {});
     location.hash = `#/${searchMode ? "search" : "articles"}${next.toString() ? `?${next}` : ""}`;
   });
+  bindNewsletterForms();
 }
 
 function pageLink(page) {
@@ -856,6 +942,7 @@ async function renderArticle(slug) {
         </aside>
       </div>
     </section>
+    ${newsletterSection(`article-${article.slug}`)}
   `;
 
   document.querySelector("[data-share]").addEventListener("click", async () => {
@@ -868,6 +955,7 @@ async function renderArticle(slug) {
     }
   });
   bindReaderControls(article);
+  bindNewsletterForms();
 }
 
 function requireAdmin() {
@@ -935,6 +1023,16 @@ async function renderDashboard() {
     return renderLogin();
   }
   updateSeo("Admin Dashboard | IT Career Boost", "Admin analytics dashboard.");
+  let dashboard = null;
+  let newsletterSubscriptions = [];
+  try {
+    [dashboard, newsletterSubscriptions] = await Promise.all([
+      apiRequest("/admin/dashboard", { auth: true }),
+      apiRequest("/admin/newsletter/subscriptions", { auth: true })
+    ]);
+  } catch (error) {
+    newsletterSubscriptions = [];
+  }
   const totalViews = state.articles.reduce((sum, article) => sum + article.views, 0);
   const published = state.articles.filter((article) => article.status === "published");
   const top = [...state.articles].sort((a, b) => b.views - a.views).slice(0, 5);
@@ -952,6 +1050,7 @@ async function renderDashboard() {
         <div class="card stat"><span class="muted">Published</span><strong>${published.length}</strong></div>
         <div class="card stat"><span class="muted">Total Views</span><strong>${totalViews.toLocaleString()}</strong></div>
         <div class="card stat"><span class="muted">Searches</span><strong>${(state.searches || []).length}</strong></div>
+        <div class="card stat"><span class="muted">Subscribers</span><strong>${(dashboard?.newsletterSubscribers ?? newsletterSubscriptions.length).toLocaleString()}</strong></div>
       </div>
       <div class="grid cols-2" style="margin-top: 24px;">
         <div class="card card-body">
@@ -975,6 +1074,12 @@ async function renderDashboard() {
         <div class="card card-body">
           <h3>Search trends</h3>
           ${(state.searches || []).length ? state.searches.slice(0, 8).map((search) => `<p><strong>${escapeHtml(search.q)}</strong><br><span class="muted">${new Date(search.at).toLocaleString()}</span></p>`).join("") : `<p class="muted">Search terms will appear here as readers use the site.</p>`}
+        </div>
+        <div class="card card-body">
+          <h3>Newsletter subscribers</h3>
+          ${newsletterSubscriptions.length
+            ? newsletterSubscriptions.slice(0, 8).map((subscription) => `<p><strong>${escapeHtml(subscription.email)}</strong><br><span class="muted">${escapeHtml(subscription.source)} · ${new Date(subscription.subscribedAt).toLocaleString()}</span></p>`).join("")
+            : `<p class="muted">Email signups will appear here after visitors subscribe.</p>`}
         </div>
       </div>
     </section>
@@ -1243,12 +1348,20 @@ function renderStaticPage(kind) {
     terms: ["Terms of Service", "Use the guidance as educational content. Production terms should be reviewed before public launch."]
   }[kind];
   updateSeo(`${content[0]} | IT Career Boost`, content[1]);
-  app.innerHTML = `<section class="section"><p class="eyebrow">IT Career Boost</p><h1>${content[0]}</h1><p class="lead">${content[1]}</p><a class="button" href="#/">Back home</a></section>`;
+  app.innerHTML = `
+    <section class="section"><p class="eyebrow">IT Career Boost</p><h1>${content[0]}</h1><p class="lead">${content[1]}</p><a class="button" href="#/">Back home</a></section>
+    ${newsletterSection(kind)}
+  `;
+  bindNewsletterForms();
 }
 
 function renderNotFound() {
   updateSeo("Page Not Found | IT Career Boost", "Page not found.");
-  app.innerHTML = `<section class="section"><p class="eyebrow">404</p><h1>That page is not available.</h1><p class="lead">The route may have moved or the article may not be published.</p><a class="button primary" href="#/">Go home</a></section>`;
+  app.innerHTML = `
+    <section class="section"><p class="eyebrow">404</p><h1>That page is not available.</h1><p class="lead">The route may have moved or the article may not be published.</p><a class="button primary" href="#/">Go home</a></section>
+    ${newsletterSection("not-found")}
+  `;
+  bindNewsletterForms();
 }
 
 async function route() {
