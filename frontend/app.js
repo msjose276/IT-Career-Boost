@@ -373,13 +373,13 @@ function bindNewsletterForms() {
       const subscribedEmail = subscription?.email || email;
       form.reset();
       if (feedback) {
-        feedback.textContent = "You are subscribed. Check your inbox for future IT Career Boost updates.";
+        feedback.textContent = "You are subscribed. Check your inbox for future Boost My Career updates.";
         feedback.dataset.state = "success";
       }
       form.insertAdjacentHTML("beforeend", `
         <div class="newsletter-confirmation" data-newsletter-confirmation>
           <strong>Subscribed</strong>
-          <span>Thanks. You will receive future IT Career Boost updates at ${escapeHtml(subscribedEmail)}.</span>
+          <span>Thanks. You will receive future Boost My Career updates at ${escapeHtml(subscribedEmail)}.</span>
         </div>
       `);
       form.classList.add("subscribed");
@@ -417,7 +417,7 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(`${value}T12:00:00`));
 }
 
-function updateSeo(title = "IT Career Boost", description = "Actionable career growth resources for technology professionals.") {
+function updateSeo(title = "Boost My Career", description = "Actionable career growth resources for technology professionals.") {
   document.title = title;
   document.querySelector('meta[name="description"]').setAttribute("content", description);
 }
@@ -757,7 +757,7 @@ function renderHome() {
     <section class="testimonial-band">
       <div class="section">
         <p class="eyebrow">Success stories</p>
-        <blockquote class="quote">"The next version of this platform can feature reader outcomes, career transitions, and promotion stories from the IT Career Boost community."</blockquote>
+        <blockquote class="quote">"The next version of this platform can feature reader outcomes, career transitions, and promotion stories from the Boost My Career community."</blockquote>
         <p class="muted">Placeholder testimonial area ready for real customer proof.</p>
       </div>
     </section>
@@ -766,10 +766,10 @@ function renderHome() {
 
     <footer class="footer-band">
       <div class="section tight site-footer">
-        <strong>IT Career Boost</strong>
+        <strong>Boost My Career</strong>
         <div class="pill-list">
           <a href="#/about" class="pill">About</a>
-          <a href="mailto:hello@itcareerboost.example" class="pill">Contact</a>
+          <a href="mailto:hello@boost-my-career.com" class="pill">Contact</a>
           <a href="#/privacy" class="pill">Privacy Policy</a>
           <a href="#/terms" class="pill">Terms of Service</a>
           <a href="https://www.linkedin.com" class="pill">LinkedIn</a>
@@ -814,7 +814,7 @@ function renderArticleList(searchMode = false) {
   const currentPage = Math.min(page, totalPages);
   const visible = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
   const title = searchMode ? "Search resources" : "Article library";
-  updateSeo(`${title} | IT Career Boost`, "Search actionable career resources for technology professionals.");
+  updateSeo(`${title} | Boost My Career`, "Search actionable career resources for technology professionals.");
 
   app.innerHTML = `
     <section class="section">
@@ -908,7 +908,7 @@ async function renderArticle(slug) {
     writeState(state);
   }
 
-  updateSeo(`${article.seoTitle || article.title} | IT Career Boost`, article.seoDescription || article.summary);
+  updateSeo(`${article.seoTitle || article.title} | Boost My Career`, article.seoDescription || article.summary);
   const related = getPublishedArticles().filter((item) => item.category === article.category && item.id !== article.id).slice(0, 3);
 
   app.innerHTML = `
@@ -969,7 +969,7 @@ function requireAdmin() {
 }
 
 function renderLogin() {
-  updateSeo("Admin Login | IT Career Boost", "Secure admin login for IT Career Boost.");
+  updateSeo("Admin Login | Boost My Career", "Secure admin login for Boost My Career.");
   app.innerHTML = `
     <section class="login-shell">
       <div class="card card-body">
@@ -1024,7 +1024,7 @@ async function renderDashboard() {
     showToast("Please log in again.");
     return renderLogin();
   }
-  updateSeo("Admin Dashboard | IT Career Boost", "Admin analytics dashboard.");
+  updateSeo("Admin Dashboard | Boost My Career", "Admin analytics dashboard.");
   let dashboard = null;
   let newsletterSubscriptions = [];
   try {
@@ -1148,7 +1148,7 @@ async function renderAdminArticles() {
     showToast("Please log in again.");
     return renderLogin();
   }
-  updateSeo("Manage Articles | IT Career Boost", "Manage CMS articles.");
+  updateSeo("Manage Articles | Boost My Career", "Manage CMS articles.");
   app.innerHTML = `
     <section class="section">
       ${adminHeader("Manage articles")}
@@ -1169,7 +1169,7 @@ async function renderEditor(id) {
     return renderLogin();
   }
   const article = id ? state.articles.find((item) => item.id === id) : null;
-  updateSeo(`${article ? "Edit" : "Create"} Article | IT Career Boost`, "Article editor.");
+  updateSeo(`${article ? "Edit" : "Create"} Article | Boost My Career`, "Article editor.");
   const draft = article || {
     title: "",
     slug: "",
@@ -1283,7 +1283,7 @@ async function renderTaxonomy() {
     showToast("Please log in again.");
     return renderLogin();
   }
-  updateSeo("Categories and Tags | IT Career Boost", "Manage content taxonomy.");
+  updateSeo("Categories and Tags | Boost My Career", "Manage content taxonomy.");
   app.innerHTML = `
     <section class="section">
       ${adminHeader("Categories and tags")}
@@ -1345,20 +1345,20 @@ async function renderTaxonomy() {
 
 function renderStaticPage(kind) {
   const content = {
-    about: ["About", "IT Career Boost is a content platform for practical technology career growth, built for engineers, product managers, IT students, career changers, and technology leaders."],
+    about: ["About", "Boost My Career is a content platform for practical technology career growth, built for engineers, product managers, IT students, career changers, and technology leaders."],
     privacy: ["Privacy Policy", "This local demo stores article and admin session data in your browser only. A production deployment should connect authentication, analytics, and CMS storage to trusted services."],
     terms: ["Terms of Service", "Use the guidance as educational content. Production terms should be reviewed before public launch."]
   }[kind];
-  updateSeo(`${content[0]} | IT Career Boost`, content[1]);
+  updateSeo(`${content[0]} | Boost My Career`, content[1]);
   app.innerHTML = `
-    <section class="section"><p class="eyebrow">IT Career Boost</p><h1>${content[0]}</h1><p class="lead">${content[1]}</p><a class="button" href="#/">Back home</a></section>
+    <section class="section"><p class="eyebrow">Boost My Career</p><h1>${content[0]}</h1><p class="lead">${content[1]}</p><a class="button" href="#/">Back home</a></section>
     ${newsletterSection(kind)}
   `;
   bindNewsletterForms();
 }
 
 function renderNotFound() {
-  updateSeo("Page Not Found | IT Career Boost", "Page not found.");
+  updateSeo("Page Not Found | Boost My Career", "Page not found.");
   app.innerHTML = `
     <section class="section"><p class="eyebrow">404</p><h1>That page is not available.</h1><p class="lead">The route may have moved or the article may not be published.</p><a class="button primary" href="#/">Go home</a></section>
     ${newsletterSection("not-found")}
